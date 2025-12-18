@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RRaenee App - Yiğit & Gemini</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #ffffff; --text-color: #333333; --nav-bg: #f8f9fa;
+            --accent-color: #ff0000; --card-bg: #f0f0f0; --stats-bg: #ffebeb;
+            --success-color: #4CAF50; --error-color: #f44336;
+        }
+        [data-theme="dark"] {
+            --bg-color: #121212; --text-color: #ffffff; --nav-bg: #1e1e1e;
+            --accent-color: #ff4d4d; --card-bg: #2d2d2d; --stats-bg: #3d1010;
+        }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); transition: 0.3s; padding-bottom: 80px; overflow-x: hidden; }
+        
+        header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--bg-color); z-index: 1000; border-bottom: 1px solid rgba(128,128,128,0.2); }
+        
+        #notification-panel {
+            display: none; position: absolute; top: 50px; right: 10px;
+            background: var(--card-bg); width: 280px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 2000; padding: 10px;
+        }
+        .notif-item { padding: 10px; border-bottom: 1px solid rgba(128,128,128,0.1); display: flex; flex-direction: column; gap: 5px; }
+        .notif-live { color: #ff0000; font-weight: bold; animation: blink 1.5s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        #game-feedback { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.5); padding: 20px 40px; border-radius: 15px; color: white; font-weight: bold; font-size: 1.2rem; z-index: 3000; display: none; opacity: 0; transition: 0.3s; text-align: center; }
+        #game-feedback.show { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+        .sub-counter { background: var(--stats-bg); padding: 15px; text-align: center; margin: 10px 20px; border-radius: 12px; border: 1px solid var(--accent-color); }
+        .game-card { margin: 15px; padding: 20px; background: var(--card-bg); border-radius: 20px; text-align: center; }
+        
+        /* Geliştirici Bölümü Tasarımı */
+        .dev-box { background: linear-gradient(135deg, #ff000015, #00000005); border-left: 4px solid var(--accent-color); padding: 20px; border-radius: 15px; margin-top: 15px; }
+        
+        .quiz-option { display: block; width: 100%; padding: 12px; margin: 10px 0; border: 2px solid var(--accent-color); border-radius: 10px; background: transparent; color: var(--text-color); cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .quiz-option:hover { background: var(--accent-color); color: white; }
+
+        select { width: 100%; padding: 12px; margin-top: 8px; border-radius: 10px; background: var(--card-bg); color: var(--text-color); border: 1px solid var(--accent-color); }
+
+        nav { position: fixed; bottom: 0; width: 100%; background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+        .nav-item { text-align: center; flex: 1; cursor: pointer; opacity: 0.5; }
+        .nav-item.active { opacity: 1; color: var(--accent-color); }
+        .section { display: none; padding: 10px 20px; }
+        .active-section { display: block; }
+    </style>
+</head>
+<body>
+
+<div id="game-feedback"></div>
+
+<header>
+    <h2 id="page-title">Ana Sayfa</h2>
+    <div style="position:relative;">
+        <i class="fa-solid fa-bell" onclick="toggleNotifications()" style="font-size:1.5rem; cursor:pointer;"></i>
+        <div id="notif-dot" style="display:none; width:10px; height:10px; background:red; border-radius:50%; position:absolute; top:-2px; right:-2px; border:2px solid var(--bg-color);"></div>
+        <div id="notification-panel">
+            <p id="notif-header" style="font-weight:bold; margin-top:0;">Bildirimler</p>
+            <div id="notif-list" style="font-size:0.85rem;">Veriler çekiliyor...</div>
+        </div>
+    </div>
+</header>
+
+<div id="home" class="section active-section">
+    <div class="sub-counter">
+        <span id="sub-label" style="font-size:0.8rem; display:block;">🔴 CANLI ABONE SAYISI</span>
+        <span id="sub-count" style="font-size:2rem; font-weight:bold; color:var(--accent-color);">Yükleniyor...</span>
+    </div>
+    <div class="game-card">
+        <div id="score-label" style="font-weight:bold; color:var(--accent-color); margin-bottom:10px;">Skor: <span id="score">0</span></div>
+        <h3 id="question-text">Soru Hazırlanıyor...</h3>
+        <div id="options-container"></div>
+    </div>
+</div>
+
+<div id="about" class="section">
+    <div style="background:var(--card-bg); padding:20px; border-radius:15px; line-height:2; margin-bottom:15px;">
+        <h3 id="about-title">Kanal Sahibi Bilgileri</h3>
+        <p><b>RRaenee:</b> Mert Yılmaz | 8 Temmuz 1998</p>
+        <p><b>Burç:</b> Yengeç | <b>Yer:</b> Ankara</p>
+    </div>
+
+    <div class="dev-box">
+        <h3 id="dev-header"><i class="fa-solid fa-code"></i> Geliştirici Ekibi</h3>
+        <p><b>Adı:</b> Yiğit (11 Yaşında)</p>
+        <p id="dev-text">Bu uygulamayı hayata geçirmek için büyük bir emek verdim. Önce web sitemi kodladım, ardından modern bir mobil deneyime dönüştürdüm. <b>Gemini Plus</b> ile birlikte geliştirici koltuğunda oturduk.</p>
+        <p style="font-size:0.75rem; opacity:0.6;">© 2025 Yiğit & Gemini App Studio</p>
+    </div>
+</div>
+
+<div id="settings" class="section">
+    <div style="margin-bottom:25px;">
+        <label id="lbl-theme" style="font-weight:bold;">Görünüm (Tema):</label>
+        <select id="theme-select" onchange="changeTheme(this.value)">
+            <option value="light">Açık Tema</option>
+            <option value="dark">Koyu Tema</option>
+            <option value="system">Cihaz Varsayılanı</option>
+        </select>
+    </div>
+    <div>
+        <label id="lbl-lang" style="font-weight:bold;">Uygulama Dili:</label>
+        <select id="lang-select" onchange="changeLang(this.value)">
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+</div>
+
+<nav>
+    <div class="nav-item active" onclick="showSection('home', this)"><i class="fa-solid fa-house"></i><br><span id="nav-h">Ana Sayfa</span></div>
+    <div class="nav-item" onclick="showSection('about', this)"><i class="fa-solid fa-user"></i><br><span id="nav-a">Hakkında</span></div>
+    <div class="nav-item" onclick="showSection('settings', this)"><i class="fa-solid fa-gear"></i><br><span id="nav-s">Ayarlar</span></div>
+</nav>
+
+<script>
+    const API_KEY = 'AIzaSyBMdzFz3Do5mfe5VUjOnxqHX1yipCZQTRw';
+    const CHANNEL_ID = 'UCe7YQBoHBSAOwUiMQFrdq8Q';
+    // Uploads playlisti üzerinden en güncel videoyu çekmek en kesin yoldur.
+    const UPLOADS_PLAYLIST = 'UUe7YQBoHBSAOwUiMQFrdq8Q'; 
+
+    async function updateYouTubeData() {
+        try {
+            // 1. Canlı Abone Sayısı
+            const subRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CHANNEL_ID}&key=${API_KEY}`);
+            const subData = await subRes.json();
+            document.getElementById('sub-count').innerText = Number(subData.items[0].statistics.subscriberCount).toLocaleString();
+
+            // 2. Bildirimler (Canlı Yayın ve EN YENİ Video)
+            const notifList = document.getElementById('notif-list');
+            const notifDot = document.getElementById('notif-dot');
+            let html = "";
+
+            // Canlı Yayın Kontrolü
+            const liveRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${CHANNEL_ID}&type=video&eventType=live&key=${API_KEY}`);
+            const liveData = await liveRes.json();
+            if(liveData.items.length > 0) {
+                html += `<div class="notif-item"><span class="notif-live">🔴 ŞU AN CANLI!</span><span>${liveData.items[0].snippet.title}</span><a href="https://youtube.com/watch?v=${liveData.items[0].id.videoId}" target="_blank" style="color:red">Hemen Katıl</a></div>`;
+            }
+
+            // EN YENİ Video Kontrolü (PlaylistItems yöntemi en hatasız olanıdır)
+            const vidRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${UPLOADS_PLAYLIST}&maxResults=1&key=${API_KEY}`);
+            const vidData = await vidRes.json();
+            if(vidData.items.length > 0) {
+                const latestVid = vidData.items[0].snippet;
+                html += `<div class="notif-item"><b>🎬 En Son Video:</b><span>${latestVid.title}</span><a href="https://youtube.com/watch?v=${latestVid.resourceId.videoId}" target="_blank" style="color:red">Hemen İzle</a></div>`;
+            }
+
+            notifList.innerHTML = html || "Henüz yeni bir bildirim yok.";
+            notifDot.style.display = html ? "block" : "none";
+        } catch(e) { 
+            console.log("Veri çekme hatası:", e); 
+            document.getElementById('notif-list').innerHTML = "Veriler yüklenemedi.";
+        }
+    }
+
+    // --- QUIZ SISTEMI ---
+    const questions = [
+        { q: "RRaenee (Mert Yılmaz) kaç yılında doğmuştur?", a: "1998", opts: ["1996","1998","1999","1997"] },
+        { q: "RRaenee'nin babasının adı nedir?", a: "Özkan Yılmaz", opts: ["Özkan Yılmaz","Hasan Yılmaz","Mehmet Yılmaz","Ahmet Yılmaz"] },
+        { q: "Mert Yılmaz (RRaenee) hangi burçtur?", a: "Yengeç", opts: ["Yengeç","Aslan","Akrep","Balık"] },
+        { q: "RRaenee aslen nerelidir?", a: "Ankara", opts: ["Ankara","İstanbul","İzmir","Eskişehir"] },
+        { q: "Elraenn aslen nerelidir?", a: "İstanbul", opts: ["İstanbul","Ankara","İzmir","Bursa"] },
+        { q: "Enes Batur kaç yılında doğmuştur?", a: "1998", opts: ["1998","1997","1999","2000"] },
+        { q: "Kendine Müzisyen (Kemal Can) doğum yılı?", a: "1995", opts: ["1995","1993","1994","1996"] },
+        { q: "Barış Özcan ne içeriği çeker?", a: "Sanat/Bilim/Tasarım", opts: ["Oyun","Sanat/Bilim/Tasarım","Müzik","Yemek"] }
+    ];
+
+    let score = 0;
+    function showFeedback(msg, isSuccess) {
+        const fb = document.getElementById('game-feedback');
+        fb.innerText = msg;
+        fb.style.backgroundColor = isSuccess ? 'var(--success-color)' : 'var(--error-color)';
+        fb.classList.add('show');
+        setTimeout(() => { fb.classList.remove('show'); loadQuestion(); }, 1200);
+    }
+
+    function loadQuestion() {
+        const q = questions[Math.floor(Math.random() * questions.length)];
+        document.getElementById('question-text').innerText = q.q;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.opts.sort(() => Math.random() - 0.5).forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'quiz-option';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if(opt === q.a) { score += 10; document.getElementById('score').innerText = score; showFeedback("DOĞRU! 🎉", true); }
+                else { showFeedback("YANLIŞ! ❌\nCevap: " + q.a, false); }
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    // --- AYARLAR VE UI ---
+    function showSection(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+        document.getElementById(id).classList.add('active-section');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('page-title').innerText = el.innerText.trim();
+    }
+
+    function changeTheme(t) {
+        if(t === 'system') {
+            const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } else {
+            document.documentElement.setAttribute('data-theme', t);
+        }
+    }
+
+    const langData = {
+        tr: { h: "Ana Sayfa", a: "Hakkında", s: "Ayarlar", sub: "🔴 CANLI ABONE SAYISI", sc: "Skor:", devH: "Geliştirici Ekibi", devT: "Bu uygulamayı hayata geçirmek için büyük bir emek verdim. Önce web sitemi kodladım, ardından modern bir mobil deneyime dönüştürdüm. Gemini Plus ile birlikte geliştirici koltuğunda oturduk." },
+        en: { h: "Home", a: "About", s: "Settings", sub: "🔴 LIVE SUBSCRIBERS", sc: "Score:", devH: "Developer Team", devT: "I worked hard to develop this app. First I coded my website, then converted it into a modern mobile experience. Worked together with Gemini Plus." }
+    };
+
+    function changeLang(l) {
+        const d = langData[l];
+        document.getElementById('nav-h').innerText = d.h;
+        document.getElementById('nav-a').innerText = d.a;
+        document.getElementById('nav-s').innerText = d.s;
+        document.getElementById('sub-label').innerText = d.sub;
+        document.getElementById('score-label').firstChild.textContent = d.sc + " ";
+        document.getElementById('dev-header').innerText = d.devH;
+        document.getElementById('dev-text').innerText = d.devT;
+    }
+
+    function toggleNotifications() {
+        const p = document.getElementById('notification-panel');
+        p.style.display = p.style.display === 'block' ? 'none' : 'block';
+    }
+
+    updateYouTubeData();
+    loadQuestion();
+    setInterval(updateYouTubeData, 60000); // 1 dakikada bir kontrol
+</script>
+</body>
+</html>
